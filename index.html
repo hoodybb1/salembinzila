@@ -79,6 +79,7 @@
       <div class="shell hero-layout">
         <figure class="hero-art studio-wall">
           <img class="studio-scene" src="images/studio-salem.jpg" width="1942" height="809" fetchpriority="high" alt="مشهد استوديو تخيلي لسالم بن زيلع بين أدوات التصميم">
+          <button type="button" class="portrait-zoom" aria-haspopup="dialog" aria-label="تكبير مشهد الاستوديو"></button>
           <figcaption>سيئون، حضرموت</figcaption>
         </figure>
         <div class="hero-copy">
@@ -125,6 +126,7 @@
           <button type="button" data-filter="logos" aria-pressed="false">شعارات</button>
         </div>
         <p class="visually-hidden" id="project-status" role="status">تعذر تحميل معرض الأعمال.</p>
+        <button class="motion-toggle" id="project-motion" type="button" aria-controls="projectsGrid" aria-pressed="false">إيقاف حركة الأعمال</button>
         <div class="project-grid" id="projectsGrid"></div>
         <noscript><p>فعّل JavaScript لتصفح معرض الأعمال.</p></noscript>
       </div>
@@ -151,6 +153,7 @@
       <div class="shell about-layout">
         <figure class="about-photo" data-reveal>
           <img src="img.jpeg" width="1024" height="1536" loading="lazy" decoding="async" alt="صورة شخصية لسالم بن زيلع">
+          <button type="button" class="portrait-zoom" aria-haspopup="dialog" aria-label="تكبير الصورة الشخصية"></button>
           <figcaption><strong dir="ltr">7+</strong> سنوات خبرة</figcaption>
         </figure>
         <div class="about-copy" data-reveal>
@@ -230,6 +233,7 @@
       <button type="button" class="icon-button" id="next-image" aria-label="الصورة التالية"><span aria-hidden="true">‹</span></button>
     </div>
     <p id="lightbox-caption" aria-live="polite"></p>
+    <div class="lightbox-thumbs" role="group" aria-label="صور المجموعة"></div>
   </dialog>
 </body>
 </html>

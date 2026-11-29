@@ -9,30 +9,51 @@ function initNavigation() {
     const links = [...menu.querySelectorAll('a')];
     const sections = links.map(link => document.querySelector(link.hash));
 
-    function setMenu(open) {
+    const close = document.querySelector('.menu-close');
+    const backdrop = document.querySelector('.menu-backdrop');
+    const mobile = window.matchMedia('(max-width: 850px)');
+
+    function setMenu(open, restoreFocus = false) {
         menu.classList.toggle('is-open', open);
+        backdrop.classList.toggle('is-open', open);
         toggle.setAttribute('aria-expanded', String(open));
+        menu.inert = mobile.matches && !open;
+        if (open) close.focus();
+        else if (restoreFocus) toggle.focus();
     }
 
-    toggle.addEventListener('click', () => setMenu(!menu.classList.contains('is-open')));
+    toggle.addEventListener('click', () => setMenu(true));
+    close.addEventListener('click', () => setMenu(false, true));
+    backdrop.addEventListener('click', () => setMenu(false, true));
+
     menu.addEventListener('click', event => {
-        if (event.target.closest('a') && menu.classList.contains('is-open')) {
-            setMenu(false);
-            const section = document.querySelector(event.target.closest('a').hash);
-            section.tabIndex = -1;
-            section.focus({ preventScroll: true });
+        const link = event.target.closest('a');
+        if (!link || !menu.classList.contains('is-open')) return;
+        setMenu(false);
+        const section = document.querySelector(link.hash);
+        section.tabIndex = -1;
+        section.focus({ preventScroll: true });
+    });
+
+    menu.addEventListener('keydown', event => {
+        if (!menu.classList.contains('is-open')) return;
+        if (event.key === 'Escape') {
+            setMenu(false, true);
+            return;
+        }
+        if (event.key !== 'Tab') return;
+        const lastLink = links.at(-1);
+        if (event.shiftKey && document.activeElement === close) {
+            event.preventDefault();
+            lastLink.focus();
+        } else if (!event.shiftKey && document.activeElement === lastLink) {
+            event.preventDefault();
+            close.focus();
         }
     });
-    document.addEventListener('click', event => {
-        if (!header.contains(event.target)) setMenu(false);
-    });
-    header.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && menu.classList.contains('is-open')) {
-            setMenu(false);
-            toggle.focus();
-        }
-    });
-    window.matchMedia('(max-width: 850px)').addEventListener('change', () => setMenu(false));
+
+    mobile.addEventListener('change', () => setMenu(false));
+    setMenu(false);
 
     function updateActiveLink() {
         const marker = header.offsetHeight + Math.min(150, window.innerHeight * .2);
@@ -94,7 +115,9 @@ function initPortfolio(projects) {
             const cover = project.works.find(work => work.src === project.image);
             card.dataset.category = project.category;
             card.style.setProperty('--delay', index * 55 + 'ms');
-            card.querySelector('.project-media').prepend(makeImage(cover, project.title));
+            const media = card.querySelector('.project-media');
+            const frames = [cover, ...project.works.filter(work => work.src !== cover.src).slice(0, 2)];
+            media.prepend(...frames.map(work => makeImage(work, '')));
             card.querySelector('.project-category').textContent = project.categoryName;
             card.querySelector('.project-count').textContent = project.works.length + ' تصميم';
             card.querySelector('button').textContent = project.title;
@@ -186,6 +209,67 @@ function initPortfolio(projects) {
     });
     lightImage.addEventListener('pointercancel', () => { touchStart = undefined; });
 
+    for (const collection of document.querySelectorAll('[data-showcase]')) {
+        const project = projects.find(item => item.category === collection.dataset.showcase);
+        if (!project) continue;
+        const logos = project.category === 'logos';
+        const rowCount = logos ? 3 : 2;
+        const section = collection.closest('section');
+        const pause = section.querySelector('.motion-toggle');
+        const noun = logos ? 'الشعارات' : 'المنشورات';
+        function pauseRows(paused) {
+            collection.classList.toggle('paused', paused);
+            pause.setAttribute('aria-pressed', String(paused));
+            pause.textContent = (paused ? 'تشغيل حركة ' : 'إيقاف حركة ') + noun;
+        }
+        pauseRows(reducedMotion.matches);
+        pause.onclick = () => pauseRows(!collection.classList.contains('paused'));
+        reducedMotion.addEventListener('change', () => pauseRows(reducedMotion.matches));
+        for (let row = 0; row < rowCount; row++) {
+            const lane = document.createElement('div');
+            lane.className = 'showcase-lane';
+            const track = document.createElement('div');
+            track.className = 'showcase-track';
+            for (let copy = 0; copy < 2; copy++) {
+                const group = document.createElement('div');
+                group.className = 'showcase-group';
+                for (let index = row; index < project.works.length; index += rowCount) {
+                    const work = project.works[index];
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.setAttribute('aria-label', 'تكبير ' + work.title);
+                    if (copy) {
+                        button.tabIndex = -1;
+                        button.setAttribute('aria-hidden', 'true');
+                    }
+                    button.append(makeImage(work, ''));
+                    button.onclick = () => {
+                        activeProject = project;
+                        updateLightbox(index);
+                        lightbox.showModal();
+                    };
+                    group.append(button);
+                }
+                track.append(group);
+            }
+            lane.append(track);
+            collection.append(lane);
+        }
+        section.querySelectorAll('[data-scroll]').forEach(control => {
+            control.onclick = () => {
+                const step = control.dataset.scroll === 'next' ? 1 : -1;
+                collection.querySelectorAll('.showcase-lane').forEach(lane => {
+                    const animation = lane.firstChild.getAnimations()[0];
+                    if (animation && !reducedMotion.matches) {
+                        animation.currentTime = Math.max(0, Number(animation.currentTime) + step * 7000);
+                    } else {
+                        lane.scrollBy({ left: step * lane.clientWidth * .8 });
+                    }
+                });
+            };
+        });
+    }
+
     renderCards('all');
 }
 
@@ -246,3 +330,26 @@ if (typeof projectsData !== 'undefined') initPortfolio(projectsData.projects);
 else document.querySelector('#project-status').classList.remove('visually-hidden');
 initMotion();
 
+
+const soundToggle = document.querySelector('.sound-toggle');
+let audioContext;
+soundToggle.addEventListener('click', () => {
+    const enabled = soundToggle.getAttribute('aria-pressed') !== 'true';
+    soundToggle.setAttribute('aria-pressed', String(enabled));
+    soundToggle.firstElementChild.className = enabled ? 'bi bi-volume-up' : 'bi bi-volume-mute';
+    if (enabled && window.AudioContext) {
+        audioContext ??= new AudioContext();
+        audioContext.resume().catch(() => {});
+    }
+});
+document.addEventListener('click', event => {
+    if (!event.target.closest('button, a') || soundToggle.getAttribute('aria-pressed') !== 'true' || !audioContext) return;
+    const tone = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    gain.gain.setValueAtTime(.025, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(.001, audioContext.currentTime + .07);
+    tone.frequency.value = 490;
+    tone.connect(gain).connect(audioContext.destination);
+    tone.start();
+    tone.stop(audioContext.currentTime + .08);
+});

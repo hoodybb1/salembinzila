@@ -363,3 +363,19 @@ h2 > span, .section-head .eyebrow, .eyebrow, .project-meta, .about-stats dd, .sk
 .lightbox-thumbs img { width: 100%; height: 100%; object-fit: cover; }
 .lightbox-thumbs button:is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
 .lightbox-thumbs button[aria-current] { border-color: var(--peach); }
+.portrait-zoom { position: absolute; inset: 0; z-index: 2; width: 100%; border: 0; background: transparent; cursor: zoom-in; }
+.portrait-zoom:focus-visible { outline-offset: -4px; }
+.cover-zoom { position: relative; z-index: 1; width: 100%; height: 100%; min-height: 0; min-width: 0; border: 0; padding: 0; background: transparent; overflow: hidden; cursor: zoom-in; }
+.cover-zoom:focus-visible { outline-offset: -4px; }
+.project-open { z-index: 2; pointer-events: none; }
+.lightbox[open] {
+    --thumb-size: clamp(3.25rem, 6vw, 4.75rem);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto calc(var(--thumb-size) + 1.75rem);
+    overflow: hidden;
+}
+.lightbox-thumbs { min-width: 0; width: 100%; min-height: 0; align-items: center; overscroll-behavior-x: contain; }
+.lightbox-thumbs button { width: var(--thumb-size); height: var(--thumb-size); flex-basis: var(--thumb-size); }
+@media (max-width: 650px) {
+    .lightbox[open] { inset: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; padding-bottom: max(.55rem, env(safe-area-inset-bottom)); }
+}

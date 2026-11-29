@@ -379,3 +379,18 @@ h2 > span, .section-head .eyebrow, .eyebrow, .project-meta, .about-stats dd, .sk
 @media (max-width: 650px) {
     .lightbox[open] { inset: 0; width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; padding-bottom: max(.55rem, env(safe-area-inset-bottom)); }
 }
+#project-motion { margin-block-end: .85rem; }
+.project-media { display: block; }
+.project-track { display: flex; direction: rtl; width: 100%; height: 100%; animation: project-pan var(--duration) linear infinite; }
+.project-track .cover-zoom { flex: 0 0 calc(100% / 3); border-inline-end: 2px solid var(--ink); }
+.project-track { position: relative; z-index: 1; }
+@keyframes project-pan { to { transform: translateX(var(--travel)); } }
+.project-media:focus-within .project-track, .motion-paused .project-track, body:has(dialog[open]) .project-track { animation-play-state: paused; }
+@media (hover: hover) {
+    .project-media:hover .project-track { animation-play-state: paused; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .project-media { overflow-x: auto; }
+    .project-track { animation: none !important; }
+    .project-track [aria-hidden="true"] { display: none; }
+}

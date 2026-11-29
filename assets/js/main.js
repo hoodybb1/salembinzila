@@ -96,9 +96,8 @@ function initPortfolio(projects) {
     const grid = document.querySelector('#projectsGrid');
     const filters = document.querySelector('.filters');
     const status = document.querySelector('#project-status');
-    const gallery = document.querySelector('#clientModal');
-    const galleryGrid = document.querySelector('#clientWorksGrid');
     const lightbox = document.querySelector('#lightbox');
+    const thumbnails = lightbox.querySelector('.lightbox-thumbs');
     const lightImage = document.querySelector('#lightbox-image');
     const original = document.querySelector('#original-image');
     const caption = document.querySelector('#lightbox-caption');
@@ -117,44 +116,51 @@ function initPortfolio(projects) {
             card.style.setProperty('--delay', index * 55 + 'ms');
             const media = card.querySelector('.project-media');
             const frames = [cover, ...project.works.filter(work => work.src !== cover.src).slice(0, 2)];
-            media.prepend(...frames.map(work => makeImage(work, '')));
+            media.prepend(...frames.map(work => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'cover-zoom';
+                button.setAttribute('aria-label', project.title + '، ' + work.title);
+                button.setAttribute('aria-haspopup', 'dialog');
+                button.append(makeImage(work, ''));
+                button.onclick = () => openLightbox(project, project.works.indexOf(work));
+                return button;
+            }));
             card.querySelector('.project-category').textContent = project.categoryName;
             card.querySelector('.project-count').textContent = project.works.length + ' تصميم';
-            card.querySelector('button').textContent = project.title;
+            card.querySelector('.project-button').textContent = project.title;
             card.querySelector('.project-description').textContent = project.description;
-            card.querySelector('button').addEventListener('click', () => showGallery(project));
+            card.querySelector('.project-button').addEventListener('click', () => openLightbox(project, 0));
             return card;
         });
         grid.replaceChildren(...cards);
         status.textContent = 'عدد المجموعات المعروضة: ' + matching.length;
     }
 
-    function showGallery(project) {
+    function openLightbox(project, index) {
         activeProject = project;
-        gallery.querySelector('h2').textContent = project.clientName;
-        gallery.querySelector('p').textContent = project.clientDesc;
-        const works = project.works.map((work, index) => {
+        const buttons = project.works.map((work, position) => {
             const button = document.createElement('button');
-            const label = document.createElement('span');
             button.type = 'button';
-            button.className = 'gallery-item';
-            label.textContent = work.title;
-            button.append(makeImage(work, ''), label);
-            button.addEventListener('click', () => {
-                updateLightbox(index);
-                lightbox.showModal();
-            });
+            button.setAttribute('aria-label', work.title);
+            button.append(makeImage(work, ''));
+            button.addEventListener('click', () => updateLightbox(position));
             return button;
         });
-        galleryGrid.replaceChildren(...works);
-        gallery.showModal();
-        gallery.scrollTop = 0;
+        thumbnails.replaceChildren(...buttons);
+        lightbox.showModal();
+        updateLightbox(index);
     }
 
     function updateLightbox(index) {
         const count = activeProject.works.length;
         activeIndex = (index + count) % count;
         const work = activeProject.works[activeIndex];
+        const thumb = thumbnails.children[activeIndex];
+        thumbnails.querySelector('[aria-current]')?.removeAttribute('aria-current');
+        thumb.setAttribute('aria-current', 'true');
+        if (thumbnails.contains(document.activeElement)) thumb.focus({ preventScroll: true });
+        thumb.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         lightImage.width = work.width;
         lightImage.height = work.height;
         lightImage.alt = work.title;
@@ -172,20 +178,18 @@ function initPortfolio(projects) {
         renderCards(filter.dataset.filter);
     });
 
-    for (const dialog of [gallery, lightbox]) {
-        dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
-        let backdropPress = false;
-        function onBackdrop(event) {
-            if (event.target !== dialog) return false;
-            const rect = dialog.getBoundingClientRect();
-            return event.clientX < rect.left || event.clientX > rect.right ||
-                event.clientY < rect.top || event.clientY > rect.bottom;
-        }
-        dialog.addEventListener('pointerdown', event => { backdropPress = onBackdrop(event); });
-        dialog.addEventListener('click', event => {
-            if (backdropPress && onBackdrop(event)) dialog.close();
-        });
+    lightbox.querySelector('[data-close]').addEventListener('click', () => lightbox.close());
+    let backdropPress = false;
+    function onBackdrop(event) {
+        if (event.target !== lightbox) return false;
+        const rect = lightbox.getBoundingClientRect();
+        return event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom;
     }
+    lightbox.addEventListener('pointerdown', event => { backdropPress = onBackdrop(event); });
+    lightbox.addEventListener('click', event => {
+        if (backdropPress && onBackdrop(event)) lightbox.close();
+    });
 
     previous.addEventListener('click', () => updateLightbox(activeIndex - 1));
     next.addEventListener('click', () => updateLightbox(activeIndex + 1));
@@ -244,9 +248,7 @@ function initPortfolio(projects) {
                     }
                     button.append(makeImage(work, ''));
                     button.onclick = () => {
-                        activeProject = project;
-                        updateLightbox(index);
-                        lightbox.showModal();
+                        openLightbox(project, index);
                     };
                     group.append(button);
                 }
@@ -270,6 +272,14 @@ function initPortfolio(projects) {
         });
     }
 
+    const portraitButtons = [...document.querySelectorAll('.portrait-zoom')];
+    const portraits = { works: portraitButtons.map(button => {
+        const image = button.previousElementSibling;
+        return { src: image.getAttribute('src'), title: image.alt, width: image.width, height: image.height };
+    }) };
+    portraitButtons.forEach((button, index) => {
+        button.onclick = () => openLightbox(portraits, index);
+    });
     renderCards('all');
 }
 

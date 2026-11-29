@@ -337,3 +337,29 @@ h2 > span, .section-head .eyebrow, .eyebrow, .project-meta, .about-stats dd, .sk
     .showcase-track { animation: none !important; }
     .showcase-group + .showcase-group, .motion-toggle { display: none; }
 }
+.lightbox[open] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    height: min(94dvh, 60rem);
+}
+.lightbox-stage, .lightbox-stage img { min-height: 0; height: 100%; }
+.lightbox-thumbs {
+    display: flex;
+    gap: .45rem;
+    overflow-x: auto;
+    padding: .5rem .25rem;
+    scrollbar-color: var(--primary) var(--ink);
+}
+.lightbox-thumbs button {
+    flex: 0 0 clamp(3rem, 7vw, 5rem);
+    aspect-ratio: 1;
+    overflow: hidden;
+    padding: 0;
+    border: 2px solid transparent;
+    border-radius: .65rem;
+    background: var(--surface);
+    opacity: .65;
+}
+.lightbox-thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.lightbox-thumbs button:is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
+.lightbox-thumbs button[aria-current] { border-color: var(--peach); }

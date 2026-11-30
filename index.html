@@ -44,11 +44,29 @@
     <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.rtl.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-    <link rel="stylesheet" href="assets/css/style.css?v=gallery-2">
+    <link rel="stylesheet" href="assets/css/style.css?v=layout-3">
     <script defer src="assets/data/projects.js"></script>
     <script defer src="assets/js/main.js?v=gallery-2"></script>
 </head>
 <body>
+  <div class="site-loader" hidden aria-hidden="true">
+    <div class="loader-mark"><img src="images/logo.png" width="64" height="64" alt=""></div>
+    <span>سالم بن زيلع</span>
+  </div>
+  <script>
+    const siteLoader = document.querySelector('.site-loader');
+    siteLoader.hidden = false;
+    const loaderTimeout = setTimeout(dismissLoader, 2200);
+    function dismissLoader() {
+      clearTimeout(loaderTimeout);
+      siteLoader.classList.add('is-finished');
+      setTimeout(() => { siteLoader.hidden = true; }, 240);
+    }
+    window.addEventListener('load', dismissLoader, { once: true });
+    window.addEventListener('pageshow', event => {
+      if (event.persisted) dismissLoader();
+    });
+  </script>
   <a class="skip-link" href="#content">تخطّ إلى المحتوى</a>
   <header class="site-header" id="mainNav">
     <div class="shell header-inner">
